@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test'
 import { LoginPage } from '../pages/login-page'
 import { faker } from '@faker-js/faker/locale/en'
 import { PASSWORD, USERNAME } from '../../config/env-data'
+import { existingOrderMock, nonExistingOrderMock, serverErrorOrderMock } from '../mock/order.mocks'
 
 let loginPage: LoginPage
 
@@ -68,10 +69,13 @@ test('checklogout from order page', async ({}) => {
 
 test('order not found page', async ({}) => {
   const orderCreationPage = await loginPage.signIn(USERNAME, PASSWORD)
+ //init mock
+  await nonExistingOrderMock(orderCreationPage.page)
+
   // let's create an order
   await orderCreationPage.statusButton.click()
 
-  await orderCreationPage.searchOrderInput.fill('25999')
+  await orderCreationPage.searchOrderInput.fill('0')
   await orderCreationPage.searchOrderButton.click()
 
   await expect(orderCreationPage.orderNotFoundText).toBeVisible()
@@ -80,12 +84,27 @@ test('order not found page', async ({}) => {
 
 test('order found page', async ({}) => {
   const orderCreationPage = await loginPage.signIn(USERNAME, PASSWORD)
+  await existingOrderMock(orderCreationPage.page)
+
   // let's create an order
   await orderCreationPage.statusButton.click()
 
-  await orderCreationPage.searchOrderInput.fill('20621')
+  await orderCreationPage.searchOrderInput.fill('0')
   await orderCreationPage.searchOrderButton.click()
 
   await expect(orderCreationPage.orderStatusOpen).toBeVisible()
   await expect(orderCreationPage.orderNameDetails).toBeVisible()
+})
+
+
+test.only('order search -> error on server side', async ({}) => {
+  const orderCreationPage = await loginPage.signIn(USERNAME, PASSWORD)
+  await serverErrorOrderMock(orderCreationPage.page)
+
+  // let's create an order
+  await orderCreationPage.statusButton.click()
+
+  await orderCreationPage.searchOrderInput.fill('0')
+  await orderCreationPage.searchOrderButton.click()
+
 })
